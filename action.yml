@@ -1,0 +1,11 @@
+name: HomeGrid VPN CI Connect
+description: Connect a GitHub Actions job to the devices allowed by a HomeGrid VPN access profile, without storing a VPN key.
+inputs:
+  profile-id:
+    description: The access profile ID shown in CI/CD Access in the HomeGrid VPN dashboard. It is not a secret.
+    required: true
+runs:
+  using: node24
+  main: main.js
+  post: post.js
+  post-if: always()

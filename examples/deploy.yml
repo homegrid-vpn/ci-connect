@@ -1,0 +1,35 @@
+# Save as .github/workflows/deploy.yml. Match the branch and trigger event to your access profile.
+# Build in another job, without id-token.
+name: Deploy to my device
+on:
+  push:
+    branches: [main]
+permissions: {}
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      id-token: write # lets this job prove to HomeGrid VPN which repository it is
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false # do not leave the GitHub token on the runner
+      - uses: homegrid-vpn/ci-connect@v1
+        with:
+          profile-id: YOUR_PROFILE_ID_FROM_THE_DASHBOARD
+      - name: Deploy
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          trap 'rm -f ~/.ssh_deploy' EXIT
+          install -m 600 /dev/null ~/.ssh_deploy && printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh_deploy
+          # If the SSH port is not 22, add -p and the port number.
+          # the SSH host key from the dashboard is added to known_hosts by ci-connect, and ssh checks against it
+          # if no SSH host key is registered in the dashboard: ssh trusts the first key it sees, every time it connects (accept-new)
+          # after you register the host key in the dashboard, replace accept-new with yes: ssh then connects only to a registered key
+          # hostname only shows that the connection works: replace it with the command you want to run
+          ssh -i ~/.ssh_deploy -o StrictHostKeyChecking=accept-new 'deploy@<target>' 'hostname'
+      - if: always()
+        uses: homegrid-vpn/ci-connect/disconnect@v1
