@@ -1,0 +1,8 @@
+name: HomeGrid VPN CI Disconnect
+description: Disconnect the job from HomeGrid VPN and delete what the connect action left behind. Use it with "if always()".
+runs:
+  using: composite
+  steps:
+    - name: Disconnect from HomeGrid VPN
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/disconnect.sh"
